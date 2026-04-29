@@ -253,6 +253,35 @@
 
     .submit-area { margin-top: 1.5rem; }
     .submit-error { color: #dc2626; font-size: 0.85rem; margin-top: 0.5rem; text-align: center; min-height: 1.2rem; }
+
+    .paypal-box {
+      background: #fff8e7;
+      border: 2px solid #f59e0b;
+      border-radius: 10px;
+      padding: 1rem 1.25rem;
+      margin-bottom: 1rem;
+    }
+    .paypal-box label {
+      display: block;
+      font-weight: 700;
+      font-size: 0.95rem;
+      margin-bottom: 0.35rem;
+    }
+    .paypal-box .sub {
+      font-size: 0.8rem;
+      color: #92400e;
+      margin-bottom: 0.6rem;
+    }
+    .paypal-box input {
+      width: 100%;
+      padding: 0.65rem 0.9rem;
+      border: 1.5px solid #fcd34d;
+      border-radius: 7px;
+      font-size: 0.95rem;
+      outline: none;
+      background: white;
+    }
+    .paypal-box input:focus { border-color: #f59e0b; }
   </style>
 </head>
 <body>
@@ -467,6 +496,13 @@
       </div>
     </div>
 
+    <!-- PayPal -->
+    <div class="paypal-box">
+      <label>💶 PayPal-E-Mail für deine 5€-Vergütung</label>
+      <div class="sub">Optional — trag hier deine PayPal-Adresse ein, dann bekommst du 5€ überwiesen.</div>
+      <input type="email" id="paypal-email" placeholder="deine@paypal-email.de" autocomplete="email">
+    </div>
+
     <!-- Submit -->
     <div class="submit-area">
       <button class="btn btn-primary btn-submit" id="submit-btn" onclick="submitSurvey()">
@@ -664,11 +700,13 @@
     btn.textContent = 'Wird gespeichert…';
 
     try {
+      const paypalEmail = document.getElementById('paypal-email').value.trim();
       await setDoc(doc(db, 'umfrage_auswertung', teilnehmerNummer), {
         teilnehmerNummer,
         timestamp: serverTimestamp(),
         ki:    { ...ratings.ki },
         human: { ...ratings.human },
+        paypalEmail: paypalEmail || null,
       });
       document.getElementById('step-survey').style.display = 'none';
       document.getElementById('step-done').style.display = 'block';
