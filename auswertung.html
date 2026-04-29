@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ProStudy · Auswertung</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #f0f4f8;
+      color: #1a202c;
+      min-height: 100vh;
+    }
+
+    header {
+      background: #1e3a8a;
+      color: white;
+      padding: 1rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+    header h1 { font-size: 1.15rem; font-weight: 700; }
+    header p { font-size: 0.8rem; opacity: 0.8; }
+    .header-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 1.5rem 1rem 4rem;
+    }
+
+    /* ── PIN Screen ── */
+    #pin-screen {
+      background: white;
+      border-radius: 12px;
+      padding: 2.5rem 1.5rem;
+      box-shadow: 0 1px 4px rgba(0,0,0,.08);
+      text-align: center;
+      max-width: 400px;
+      margin: 3rem auto;
+    }
+    #pin-screen h2 { font-size: 1.25rem; margin-bottom: 0.5rem; }
+    #pin-screen p { color: #64748b; font-size: 0.9rem; margin-bottom: 1.5rem; }
+    #pin-input {
+      width: 100%;
+      padding: 0.75rem 1rem;
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: 0.3em;
+      text-align: center;
+      border: 2px solid #cbd5e1;
+      border-radius: 8px;
+      outline: none;
+      margin-bottom: 1rem;
+    }
+    #pin-input:focus { border-color: #1e40af; }
+    .pin-error { color: #dc2626; font-size: 0.85rem; min-height: 1.2rem; margin-bottom: 0.5rem; }
+
+    /* ── Buttons ── */
+    .btn {
+      display: inline-block;
+      padding: 0.65rem 1.5rem;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      transition: background .15s;
+    }
+    .btn-primary { background: #1e40af; color: white; }
+    .btn-primary:hover { background: #1d4ed8; }
+    .btn-green { background: #16a34a; color: white; }
+    .btn-green:hover { background: #15803d; }
+    .btn-sm { padding: 0.45rem 1rem; font-size: 0.8rem; }
+
+    /* ── Dashboard ── */
+    #dashboard { display: none; }
+
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      gap: 0.75rem;
+      margin-bottom: 1.25rem;
+    }
+    .stat-card {
+      background: white;
+      border-radius: 10px;
+      padding: 1rem;
+      text-align: center;
+      box-shadow: 0 1px 3px rgba(0,0,0,.07);
+    }
+    .stat-card .val { font-size: 2rem; font-weight: 800; color: #1e40af; }
+    .stat-card .lbl { font-size: 0.75rem; color: #64748b; margin-top: 0.25rem; }
+
+    /* ── Cards ── */
+    .card {
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 1px 4px rgba(0,0,0,.08);
+      margin-bottom: 1.25rem;
+      overflow: hidden;
+    }
+    .card-head {
+      padding: 1rem 1.25rem;
+      border-bottom: 1px solid #f1f5f9;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+    .card-head h2 { font-size: 1rem; font-weight: 700; }
+    .card-body { padding: 1.25rem; }
+
+    /* ── Table ── */
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+    }
+    th {
+      background: #f8fafc;
+      padding: 0.5rem 0.75rem;
+      text-align: center;
+      font-weight: 600;
+      color: #475569;
+      border-bottom: 2px solid #e2e8f0;
+      white-space: nowrap;
+    }
+    th.left { text-align: left; }
+    td {
+      padding: 0.5rem 0.75rem;
+      text-align: center;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    td.left { text-align: left; font-weight: 600; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #f8fafc; }
+
+    .score-cell {
+      font-weight: 700;
+      border-radius: 4px;
+      display: inline-block;
+      width: 2rem;
+      line-height: 1.8rem;
+    }
+    .s1 { color: #dc2626; }
+    .s2 { color: #ea580c; }
+    .s3 { color: #ca8a04; }
+    .s4 { color: #16a34a; }
+    .s5 { color: #0d9488; font-size: 1.05em; }
+
+    /* ── Charts ── */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+    @media (max-width: 580px) {
+      .charts-grid { grid-template-columns: 1fr; }
+    }
+    .chart-box { position: relative; height: 300px; }
+
+    /* ── Avg comparison ── */
+    .avg-row {
+      display: flex;
+      gap: 0.75rem;
+      align-items: stretch;
+      margin-bottom: 1rem;
+    }
+    .avg-card {
+      flex: 1;
+      border-radius: 10px;
+      padding: 1rem 1.25rem;
+      text-align: center;
+    }
+    .avg-card.ki { background: #dbeafe; }
+    .avg-card.human { background: #dcfce7; }
+    .avg-card .label { font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; opacity: .7; }
+    .avg-card .score { font-size: 2.5rem; font-weight: 800; line-height: 1.1; }
+    .avg-card.ki .score { color: #1e40af; }
+    .avg-card.human .score { color: #15803d; }
+    .avg-card .sub { font-size: 0.75rem; opacity: .6; margin-top: 0.2rem; }
+
+    /* ── Live indicator ── */
+    .live-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #22c55e;
+      margin-right: 0.4rem;
+      animation: pulse 1.5s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+    .live-label { font-size: 0.8rem; color: #64748b; display: flex; align-items: center; }
+
+    .no-data {
+      text-align: center;
+      color: #94a3b8;
+      padding: 2rem;
+      font-style: italic;
+    }
+
+    /* ── Avg Table ── */
+    .avg-table th { background: #f0f4f8; }
+    .ki-col { color: #1e40af; }
+    .human-col { color: #15803d; }
+    .diff-pos { color: #16a34a; font-weight: 700; }
+    .diff-neg { color: #dc2626; font-weight: 700; }
+    .diff-zero { color: #94a3b8; }
+  </style>
+</head>
+<body>
+
+<!-- ── PIN Screen ── -->
+<div id="pin-screen" style="padding:2.5rem 1.5rem; background:white; border-radius:12px; max-width:400px; margin:3rem auto; box-shadow:0 1px 4px rgba(0,0,0,.08); text-align:center;">
+  <div style="font-size:2.5rem;margin-bottom:0.75rem">🔒</div>
+  <h2 style="font-size:1.25rem;margin-bottom:0.5rem">Auswertung — Zugang</h2>
+  <p style="color:#64748b;font-size:0.9rem;margin-bottom:1.5rem">Bitte PIN eingeben</p>
+  <input type="password" id="pin-input" maxlength="10" placeholder="PIN" autocomplete="off" inputmode="numeric">
+  <div class="pin-error" id="pin-error"></div>
+  <button class="btn btn-primary" style="width:100%" onclick="checkPin()">Einloggen</button>
+</div>
+
+<!-- ── Dashboard ── -->
+<div id="dashboard">
+  <header>
+    <div>
+      <h1>ProStudy · Auswertung</h1>
+      <p>KI-Strategie vs. Menschliche Strategie</p>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-green btn-sm" onclick="downloadCSV()">⬇ CSV</button>
+      <button class="btn btn-primary btn-sm" onclick="downloadJSON()">⬇ JSON</button>
+    </div>
+  </header>
+
+  <div class="container">
+
+    <!-- Stats Row -->
+    <div class="stats-row" id="stats-row">
+      <div class="stat-card"><div class="val" id="stat-count">0</div><div class="lbl">Teilnehmer</div></div>
+      <div class="stat-card"><div class="val" id="stat-avg-ki">–</div><div class="lbl">Ø KI-Score</div></div>
+      <div class="stat-card"><div class="val" id="stat-avg-human">–</div><div class="lbl">Ø Mensch-Score</div></div>
+      <div class="stat-card"><div class="val" id="stat-winner">–</div><div class="lbl">Besser bewertet</div></div>
+    </div>
+
+    <!-- Live indicator -->
+    <div class="live-label" style="margin-bottom:1rem">
+      <span class="live-dot"></span> Live-Daten — aktualisiert automatisch
+    </div>
+
+    <!-- Avg Comparison -->
+    <div class="avg-row" id="avg-row" style="display:none">
+      <div class="avg-card ki">
+        <div class="label">🤖 KI-Strategie</div>
+        <div class="score" id="avg-ki-big">–</div>
+        <div class="sub">Ø über alle Kategorien</div>
+      </div>
+      <div class="avg-card human">
+        <div class="label">👤 Mensch-Strategie</div>
+        <div class="score" id="avg-human-big">–</div>
+        <div class="sub">Ø über alle Kategorien</div>
+      </div>
+    </div>
+
+    <!-- Charts -->
+    <div class="card">
+      <div class="card-head">
+        <h2>Durchschnitt pro Kategorie</h2>
+        <span style="font-size:0.8rem;color:#64748b">🔵 KI &nbsp; 🟢 Mensch</span>
+      </div>
+      <div class="card-body">
+        <div id="no-data-chart" class="no-data">Noch keine Daten vorhanden</div>
+        <div class="charts-grid" id="charts-grid" style="display:none">
+          <div class="chart-box"><canvas id="chart-bar"></canvas></div>
+          <div class="chart-box"><canvas id="chart-radar"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Category Averages Table -->
+    <div class="card">
+      <div class="card-head"><h2>Kategorie-Durchschnitte</h2></div>
+      <div class="card-body">
+        <div class="table-wrap">
+          <table class="avg-table">
+            <thead>
+              <tr>
+                <th class="left">Kategorie</th>
+                <th class="ki-col">🤖 KI Ø</th>
+                <th class="human-col">👤 Mensch Ø</th>
+                <th>Differenz</th>
+              </tr>
+            </thead>
+            <tbody id="avg-table-body">
+              <tr><td colspan="4" class="no-data">Noch keine Daten</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- All Responses Table -->
+    <div class="card">
+      <div class="card-head">
+        <h2>Alle Einträge</h2>
+        <span class="live-label"><span class="live-dot"></span> <span id="response-count">0</span> Antworten</span>
+      </div>
+      <div class="card-body">
+        <div class="table-wrap">
+          <table id="responses-table">
+            <thead>
+              <tr>
+                <th class="left">Nr.</th>
+                <th class="ki-col">KI A</th>
+                <th class="ki-col">KI B</th>
+                <th class="ki-col">KI C</th>
+                <th class="ki-col">KI D</th>
+                <th class="ki-col">KI E</th>
+                <th class="ki-col">KI Ø</th>
+                <th class="human-col">H A</th>
+                <th class="human-col">H B</th>
+                <th class="human-col">H C</th>
+                <th class="human-col">H D</th>
+                <th class="human-col">H E</th>
+                <th class="human-col">H Ø</th>
+                <th>Zeitstempel</th>
+              </tr>
+            </thead>
+            <tbody id="responses-body">
+              <tr><td colspan="14" class="no-data">Noch keine Antworten</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import { getFirestore, collection, onSnapshot, query, orderBy }
+    from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+  // ── Firebase Config — HIER DEINE WERTE EINTRAGEN ──
+  const firebaseConfig = {
+    apiKey:            "AIzaSyBWllSnsY1M3lVE2oyWRvRQL_qxvjsNmno",
+    authDomain:        "komras.firebaseapp.com",
+    projectId:         "komras",
+    storageBucket:     "komras.firebasestorage.app",
+    messagingSenderId: "577036276254",
+    appId:             "1:577036276254:web:1f1b2afea886124da1140f"
+  };
+
+  const CORRECT_PIN = "2908";
+  const CATS = ['A', 'B', 'C', 'D', 'E'];
+  const CAT_LABELS = {
+    A: 'A – Faktentreue',
+    B: 'B – Tonalität',
+    C: 'C – Zielgruppe',
+    D: 'D – Kreativität',
+    E: 'E – Kanaladäquanz',
+  };
+
+  let allData = [];
+  let barChart = null;
+  let radarChart = null;
+
+  // ── PIN Check ──
+  window.checkPin = function() {
+    const val = document.getElementById('pin-input').value;
+    if (val === CORRECT_PIN) {
+      document.getElementById('pin-screen').style.display = 'none';
+      document.getElementById('dashboard').style.display = 'block';
+      initFirebase();
+    } else {
+      document.getElementById('pin-error').textContent = 'Falscher PIN.';
+    }
+  };
+  document.getElementById('pin-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter') window.checkPin();
+  });
+
+  // ── Firebase + Listener ──
+  function initFirebase() {
+    const app = initializeApp(firebaseConfig);
+    const db  = getFirestore(app);
+    const q   = query(collection(db, 'umfrage_auswertung'));
+    onSnapshot(q, snap => {
+      allData = [];
+      snap.forEach(doc => allData.push(doc.data()));
+      allData.sort((a, b) => (a.teilnehmerNummer > b.teilnehmerNummer ? 1 : -1));
+      renderAll();
+    });
+  }
+
+  // ── Render Everything ──
+  function renderAll() {
+    const n = allData.length;
+    document.getElementById('stat-count').textContent = n;
+    document.getElementById('response-count').textContent = n;
+
+    if (n === 0) {
+      document.getElementById('stat-avg-ki').textContent = '–';
+      document.getElementById('stat-avg-human').textContent = '–';
+      document.getElementById('stat-winner').textContent = '–';
+      document.getElementById('avg-row').style.display = 'none';
+      document.getElementById('no-data-chart').style.display = 'block';
+      document.getElementById('charts-grid').style.display = 'none';
+      document.getElementById('responses-body').innerHTML =
+        '<tr><td colspan="14" class="no-data">Noch keine Antworten</td></tr>';
+      document.getElementById('avg-table-body').innerHTML =
+        '<tr><td colspan="4" class="no-data">Noch keine Daten</td></tr>';
+      return;
+    }
+
+    // Compute averages per category
+    const kiAvgs = {}, humanAvgs = {};
+    CATS.forEach(cat => {
+      kiAvgs[cat]    = avg(allData.map(d => d.ki?.[cat] || 0));
+      humanAvgs[cat] = avg(allData.map(d => d.human?.[cat] || 0));
+    });
+
+    const totalKi    = avg(CATS.map(c => kiAvgs[c]));
+    const totalHuman = avg(CATS.map(c => humanAvgs[c]));
+
+    document.getElementById('stat-avg-ki').textContent    = totalKi.toFixed(1);
+    document.getElementById('stat-avg-human').textContent = totalHuman.toFixed(1);
+    document.getElementById('stat-winner').textContent =
+      totalKi > totalHuman ? '🤖 KI' : totalHuman > totalKi ? '👤 Mensch' : 'Gleich';
+
+    document.getElementById('avg-ki-big').textContent    = totalKi.toFixed(2);
+    document.getElementById('avg-human-big').textContent = totalHuman.toFixed(2);
+    document.getElementById('avg-row').style.display = 'flex';
+
+    // Category avg table
+    const tbody = document.getElementById('avg-table-body');
+    tbody.innerHTML = CATS.map(cat => {
+      const diff = (kiAvgs[cat] - humanAvgs[cat]).toFixed(2);
+      const diffClass = parseFloat(diff) > 0 ? 'diff-pos' : parseFloat(diff) < 0 ? 'diff-neg' : 'diff-zero';
+      const diffSign  = parseFloat(diff) > 0 ? '+' : '';
+      return `<tr>
+        <td class="left">${CAT_LABELS[cat]}</td>
+        <td class="ki-col">${kiAvgs[cat].toFixed(2)}</td>
+        <td class="human-col">${humanAvgs[cat].toFixed(2)}</td>
+        <td class="${diffClass}">${diffSign}${diff}</td>
+      </tr>`;
+    }).join('');
+
+    // Response table
+    document.getElementById('responses-body').innerHTML = allData.map(d => {
+      const kiRow    = CATS.map(c => scoreCell(d.ki?.[c])).join('');
+      const humanRow = CATS.map(c => scoreCell(d.human?.[c])).join('');
+      const kiAvg    = avg(CATS.map(c => d.ki?.[c] || 0));
+      const hAvg     = avg(CATS.map(c => d.human?.[c] || 0));
+      const ts       = d.timestamp?.toDate ? formatDate(d.timestamp.toDate()) : '–';
+      return `<tr>
+        <td class="left">#${d.teilnehmerNummer}</td>
+        ${kiRow}
+        <td style="font-weight:700;color:#1e40af">${kiAvg.toFixed(1)}</td>
+        ${humanRow}
+        <td style="font-weight:700;color:#15803d">${hAvg.toFixed(1)}</td>
+        <td style="font-size:0.78rem;color:#94a3b8">${ts}</td>
+      </tr>`;
+    }).join('');
+
+    // Charts
+    document.getElementById('no-data-chart').style.display = 'none';
+    document.getElementById('charts-grid').style.display   = 'grid';
+    renderCharts(kiAvgs, humanAvgs);
+  }
+
+  // ── Charts ──
+  function renderCharts(kiAvgs, humanAvgs) {
+    const labels  = CATS.map(c => CAT_LABELS[c]);
+    const kiData  = CATS.map(c => kiAvgs[c]);
+    const hData   = CATS.map(c => humanAvgs[c]);
+
+    const kiColor    = 'rgba(30, 64, 175, 0.8)';
+    const humanColor = 'rgba(21, 128, 61, 0.8)';
+
+    // Bar Chart
+    if (barChart) barChart.destroy();
+    barChart = new Chart(document.getElementById('chart-bar'), {
+      type: 'bar',
+      data: {
+        labels,
+        datasets: [
+          { label: '🤖 KI',    data: kiData, backgroundColor: kiColor },
+          { label: '👤 Mensch', data: hData,  backgroundColor: humanColor },
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { position: 'bottom' } },
+        scales: {
+          y: { min: 0, max: 5, ticks: { stepSize: 1 } }
+        }
+      }
+    });
+
+    // Radar Chart
+    if (radarChart) radarChart.destroy();
+    radarChart = new Chart(document.getElementById('chart-radar'), {
+      type: 'radar',
+      data: {
+        labels: CATS.map(c => CAT_LABELS[c].split(' – ')[1] || c),
+        datasets: [
+          { label: '🤖 KI',    data: kiData, borderColor: 'rgba(30,64,175,1)',  backgroundColor: 'rgba(30,64,175,0.15)',  pointBackgroundColor: 'rgba(30,64,175,1)' },
+          { label: '👤 Mensch', data: hData,  borderColor: 'rgba(21,128,61,1)',  backgroundColor: 'rgba(21,128,61,0.15)', pointBackgroundColor: 'rgba(21,128,61,1)' },
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { position: 'bottom' } },
+        scales: { r: { min: 0, max: 5, ticks: { stepSize: 1 } } }
+      }
+    });
+  }
+
+  // ── Downloads ──
+  window.downloadCSV = function() {
+    if (!allData.length) return alert('Noch keine Daten vorhanden.');
+    const header = ['Nummer', 'KI_A','KI_B','KI_C','KI_D','KI_E','KI_Avg', 'H_A','H_B','H_C','H_D','H_E','H_Avg', 'Zeitstempel'];
+    const rows   = allData.map(d => {
+      const kiAvg = avg(CATS.map(c => d.ki?.[c] || 0)).toFixed(2);
+      const hAvg  = avg(CATS.map(c => d.human?.[c] || 0)).toFixed(2);
+      const ts    = d.timestamp?.toDate ? d.timestamp.toDate().toISOString() : '';
+      return [
+        d.teilnehmerNummer,
+        ...CATS.map(c => d.ki?.[c] || ''), kiAvg,
+        ...CATS.map(c => d.human?.[c] || ''), hAvg,
+        ts
+      ];
+    });
+    const csv = [header, ...rows].map(r => r.join(';')).join('\n');
+    downloadFile('umfrage_auswertung.csv', csv, 'text/csv');
+  };
+
+  window.downloadJSON = function() {
+    if (!allData.length) return alert('Noch keine Daten vorhanden.');
+    const clean = allData.map(d => ({
+      nummer:    d.teilnehmerNummer,
+      ki:        d.ki,
+      human:     d.human,
+      timestamp: d.timestamp?.toDate ? d.timestamp.toDate().toISOString() : null,
+    }));
+    downloadFile('umfrage_auswertung.json', JSON.stringify(clean, null, 2), 'application/json');
+  };
+
+  // ── Helpers ──
+  function avg(arr) {
+    const valid = arr.filter(v => v > 0);
+    return valid.length ? valid.reduce((a, b) => a + b, 0) / valid.length : 0;
+  }
+
+  function scoreCell(val) {
+    if (!val) return '<td>–</td>';
+    return `<td><span class="score-cell s${val}">${val}</span></td>`;
+  }
+
+  function formatDate(d) {
+    return d.toLocaleDateString('de-DE', { day:'2-digit', month:'2-digit', year:'numeric' })
+      + ' ' + d.toLocaleTimeString('de-DE', { hour:'2-digit', minute:'2-digit' });
+  }
+
+  function downloadFile(name, content, type) {
+    const blob = new Blob([content], { type });
+    const url  = URL.createObjectURL(blob);
+    const a    = Object.assign(document.createElement('a'), { href: url, download: name });
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+</script>
+
+</body>
+</html>

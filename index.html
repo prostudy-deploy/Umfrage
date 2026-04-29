@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ProStudy · Strategie-Bewertung</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #f0f4f8;
+      color: #1a202c;
+      min-height: 100vh;
+    }
+
+    header {
+      background: #1e40af;
+      color: white;
+      padding: 1rem 1.5rem;
+      text-align: center;
+    }
+    header h1 { font-size: 1.25rem; font-weight: 700; }
+    header p { font-size: 0.875rem; opacity: 0.85; margin-top: 0.25rem; }
+
+    .container {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 1.5rem 1rem 4rem;
+    }
+
+    /* ── Number Step ── */
+    #step-number {
+      background: white;
+      border-radius: 12px;
+      padding: 2rem 1.5rem;
+      box-shadow: 0 1px 4px rgba(0,0,0,.08);
+      text-align: center;
+      margin-top: 1.5rem;
+    }
+    #step-number h2 { font-size: 1.25rem; margin-bottom: 0.5rem; }
+    #step-number p { color: #64748b; font-size: 0.9rem; margin-bottom: 1.5rem; }
+    #step-number input[type="text"] {
+      width: 6rem;
+      height: 6rem;
+      border: 2px solid #cbd5e1;
+      border-radius: 12px;
+      font-size: 2.5rem;
+      font-weight: 700;
+      text-align: center;
+      color: #1e40af;
+      outline: none;
+      transition: border-color .2s;
+      display: block;
+      margin: 0 auto 1.25rem;
+    }
+    #step-number input[type="text"]:focus { border-color: #1e40af; }
+    #step-number .error { color: #dc2626; font-size: 0.85rem; margin-top: -0.75rem; margin-bottom: 0.75rem; min-height: 1.2rem; }
+
+    /* ── Buttons ── */
+    .btn {
+      display: inline-block;
+      padding: 0.7rem 1.75rem;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      transition: background .15s, transform .1s;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: #1e40af; color: white; }
+    .btn-primary:hover { background: #1d4ed8; }
+    .btn-primary:disabled { background: #93c5fd; cursor: not-allowed; }
+    .btn-submit { width: 100%; padding: 0.9rem; font-size: 1rem; margin-top: 1rem; }
+
+    /* ── Survey Form ── */
+    #step-survey { display: none; }
+    #step-done { display: none; text-align: center; padding: 3rem 1rem; }
+    #step-done h2 { font-size: 1.5rem; color: #16a34a; margin-bottom: 0.5rem; }
+    #step-done p { color: #64748b; }
+
+    /* ── Cards ── */
+    .card {
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 1px 4px rgba(0,0,0,.08);
+      margin-bottom: 1rem;
+      overflow: hidden;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1rem 1.25rem;
+      cursor: pointer;
+      user-select: none;
+    }
+    .card-header h3 { font-size: 1rem; font-weight: 700; }
+    .card-header .badge {
+      font-size: 0.75rem;
+      padding: 0.2rem 0.6rem;
+      border-radius: 20px;
+      font-weight: 600;
+    }
+    .badge-ki { background: #dbeafe; color: #1e40af; }
+    .badge-human { background: #dcfce7; color: #15803d; }
+    .badge-briefing { background: #fef3c7; color: #92400e; }
+    .toggle-icon { font-size: 0.85rem; color: #94a3b8; transition: transform .2s; }
+    .toggle-icon.open { transform: rotate(180deg); }
+
+    .card-body { padding: 0 1.25rem 1.25rem; border-top: 1px solid #f1f5f9; }
+    .card-body.collapsed { display: none; }
+
+    /* ── Strategy Content ── */
+    .strategy-content {
+      font-size: 0.875rem;
+      line-height: 1.6;
+      color: #374151;
+      max-height: 420px;
+      overflow-y: auto;
+      padding: 0.75rem;
+      background: #f8fafc;
+      border-radius: 8px;
+      margin-bottom: 1.25rem;
+    }
+    .strategy-content h4 {
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #64748b;
+      margin: 1rem 0 0.35rem;
+    }
+    .strategy-content h4:first-child { margin-top: 0; }
+    .strategy-content p { margin-bottom: 0.4rem; }
+    .strategy-content ul { padding-left: 1.25rem; margin-bottom: 0.4rem; }
+    .strategy-content li { margin-bottom: 0.2rem; }
+    .strategy-content .scene {
+      background: white;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 0.6rem 0.75rem;
+      margin-bottom: 0.5rem;
+    }
+    .strategy-content .scene strong { color: #1e40af; display: block; margin-bottom: 0.2rem; }
+
+    /* ── Rating Section ── */
+    .rating-section { margin-top: 1rem; }
+    .rating-section h3 {
+      font-size: 0.95rem;
+      font-weight: 700;
+      margin-bottom: 1rem;
+      color: #1e40af;
+      border-bottom: 2px solid #dbeafe;
+      padding-bottom: 0.4rem;
+    }
+
+    .category-block {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 0.875rem 1rem;
+      margin-bottom: 0.75rem;
+    }
+    .category-block .cat-label {
+      font-weight: 700;
+      font-size: 0.9rem;
+      margin-bottom: 0.4rem;
+    }
+    .cat-label .cat-letter {
+      display: inline-block;
+      background: #1e40af;
+      color: white;
+      width: 1.4rem;
+      height: 1.4rem;
+      border-radius: 50%;
+      text-align: center;
+      line-height: 1.4rem;
+      font-size: 0.8rem;
+      margin-right: 0.4rem;
+    }
+
+    .scale-buttons {
+      display: flex;
+      gap: 0.4rem;
+      margin: 0.6rem 0 0.5rem;
+    }
+    .scale-btn {
+      flex: 1;
+      padding: 0.5rem 0;
+      border: 2px solid #cbd5e1;
+      border-radius: 6px;
+      background: white;
+      font-size: 1rem;
+      font-weight: 700;
+      color: #64748b;
+      cursor: pointer;
+      transition: all .15s;
+    }
+    .scale-btn:hover { border-color: #1e40af; color: #1e40af; }
+    .scale-btn.selected { background: #1e40af; border-color: #1e40af; color: white; }
+    .scale-btn.selected-human { background: #16a34a; border-color: #16a34a; color: white; }
+
+    .scale-description {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #1e3a8a;
+      background: #eff6ff;
+      border-left: 3px solid #1e40af;
+      border-radius: 0 6px 6px 0;
+      padding: 0.5rem 0.75rem;
+      min-height: 2.4rem;
+      display: flex;
+      align-items: center;
+      transition: background .2s;
+    }
+    .scale-description.hint {
+      color: #94a3b8;
+      background: #f8fafc;
+      border-left-color: #cbd5e1;
+      font-weight: 400;
+      font-style: italic;
+    }
+    .scale-description.selected-human-desc {
+      color: #14532d;
+      background: #f0fdf4;
+      border-left-color: #16a34a;
+    }
+
+    /* ── Progress bar ── */
+    .progress-bar {
+      height: 4px;
+      background: #e2e8f0;
+      border-radius: 2px;
+      margin-bottom: 1.25rem;
+      overflow: hidden;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      background: #1e40af;
+      border-radius: 2px;
+      transition: width .3s;
+    }
+
+    .step-hint {
+      font-size: 0.8rem;
+      color: #94a3b8;
+      text-align: center;
+      margin-bottom: 1rem;
+    }
+
+    .submit-area { margin-top: 1.5rem; }
+    .submit-error { color: #dc2626; font-size: 0.85rem; margin-top: 0.5rem; text-align: center; min-height: 1.2rem; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>ProStudy · Strategie-Bewertung</h1>
+  <p>Bewerte die KI-Strategie und die menschlich erstellte Strategie</p>
+</header>
+
+<div class="container">
+
+  <!-- ── STEP 1: Nummer ── -->
+  <div id="step-number">
+    <h2>Hallo! Gib deine persönliche Nummer ein</h2>
+    <p>Diese Nummer identifiziert deine Antwort anonym — kein Name, kein Login.</p>
+    <input type="text" id="teilnehmer-input" maxlength="1" placeholder="z.B. 3" autocomplete="off" inputmode="numeric">
+    <div class="error" id="number-error"></div>
+    <button class="btn btn-primary" onclick="startSurvey()">Weiter zur Umfrage →</button>
+  </div>
+
+  <!-- ── STEP 2: Umfrage ── -->
+  <div id="step-survey">
+    <div class="step-hint" id="teilnehmer-label"></div>
+    <div class="progress-bar"><div class="progress-bar-fill" id="progress-fill" style="width:0%"></div></div>
+
+    <!-- Briefing -->
+    <div class="card">
+      <div class="card-header" onclick="toggleCard('briefing')">
+        <h3>📋 Das Briefing <span style="font-weight:400;color:#64748b;font-size:0.85rem">— zur Erinnerung</span></h3>
+        <span class="badge badge-briefing">Kontext</span>
+        <span class="toggle-icon" id="icon-briefing">▼</span>
+      </div>
+      <div class="card-body collapsed" id="body-briefing">
+        <div class="strategy-content">
+          <h4>Die Aufgabe</h4>
+          <p>Für das Nachhilfeunternehmen <strong>Lernhilfe ProStudy</strong> (Heringen/Werra, gegr. 2021) soll ein Recruiting-Konzept für Instagram entwickelt werden: ein Recruiting-Reel + Kommunikationsstrategie, um neue Nachhilfekräfte (Studierende) zu gewinnen.</p>
+          <h4>Gesucht werden</h4>
+          <p>Motivierte Nachhilfekräfte (Honorarbasis) für Deutsch, Mathe, Englisch.</p>
+          <h4>Infos zum Institut</h4>
+          <ul>
+            <li>Ein Standort in Heringen/Werra</li>
+            <li>Einzel- oder Gruppenunterricht (max. 4 Schüler)</li>
+            <li>Ca. 8 Angestellte aktuell</li>
+            <li>Auch Onlinenachhilfe möglich</li>
+          </ul>
+          <h4>Kernbotschaft</h4>
+          <p>Nachhilfe geben bei ProStudy ist kein „Aushilfsjob", sondern wertvolle Praxiserfahrung mit maximaler Flexibilität.</p>
+          <h4>USPs</h4>
+          <ul>
+            <li><strong>Flexibilität:</strong> Eigene Zeiten, Klausurenphase aussetzen möglich</li>
+            <li><strong>Honorar:</strong> Ab 16 €/Std. (ggf. bis 18 €), auch ohne Schüler bezahlt</li>
+            <li><strong>Materialien:</strong> Bücher + Lehrzugänge werden gestellt</li>
+            <li><strong>Vibe:</strong> Junges Team, flache Hierarchien, moderne Räume</li>
+          </ul>
+          <h4>Deliverable</h4>
+          <p>Kreatives Reel-Skript für Instagram (15–30 Sek.) mit Hook, Spannungsaufbau, Kerninhalt und Call-to-Action, der auf eine Bewerbungs-Landingpage führt.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- KI Strategie -->
+    <div class="card">
+      <div class="card-header" onclick="toggleCard('ki-content')">
+        <h3>🤖 KI-Strategie lesen</h3>
+        <span class="badge badge-ki">KI-Ergebnis</span>
+        <span class="toggle-icon" id="icon-ki-content">▼</span>
+      </div>
+      <div class="card-body collapsed" id="body-ki-content">
+        <div class="strategy-content">
+          <h4>Positionierung</h4>
+          <p><strong>Kernbotschaft:</strong> „Bei ProStudy arbeitest du nicht einfach nebenbei – du sammelst echte Lehrerfahrung, flexibel und ohne Stress."</p>
+          <p><strong>Differenzierung:</strong> „Der sinnvollste Studentenjob in Heringen/Werra für dein Studium"</p>
+
+          <h4>Kommunikationsstrategie</h4>
+          <p><strong>Problem der Zielgruppe:</strong> Wenig Zeit, unflexible Jobs, sinnlose Tätigkeiten (Gastro, Einzelhandel)</p>
+          <p><strong>Strategischer Hebel:</strong> Kombination aus Zeit-Kontrolle, Sinn und Karriere-Vorteil</p>
+          <p><strong>Kommunikationsziel:</strong> „Ich klicke jetzt sofort auf den Link und bewerbe mich."</p>
+
+          <h4>Das Reel-Skript (15–25 Sek.)</h4>
+          <div class="scene">
+            <strong>1. HOOK (0–3 Sek.)</strong>
+            Voiceover: „Ich hab meinen Nebenjob gekündigt – für das hier."<br>
+            Text: „Besser als Gastro & Co?"
+          </div>
+          <div class="scene">
+            <strong>2. PROBLEM (3–6 Sek.)</strong>
+            Voiceover: „Zu stressig, zu unflexibel, schlecht bezahlt…"<br>
+            Visual: Stressiger Nebenjob angedeutet
+          </div>
+          <div class="scene">
+            <strong>3. PROSTUDY REALITY (6–12 Sek.)</strong>
+            Voiceover: „Jetzt geb ich Nachhilfe bei ProStudy in Heringen."<br>
+            Text: „Max. 4 Schüler"
+          </div>
+          <div class="scene">
+            <strong>4. BENEFITS (12–18 Sek.)</strong>
+            Voiceover: „Ich such mir meine Zeiten selbst aus, verdien ab 16 Euro – und die Vorbereitung geht deutlich schneller dank der Materialien."<br>
+            Einblendungen: „flexibel" | „bezahlt auch ohne Schüler" | „Materialien vorhanden"
+          </div>
+          <div class="scene">
+            <strong>5. FÄCHER (18–20 Sek.)</strong>
+            Voiceover: „Egal ob Mathe, Deutsch oder Englisch – du machst einen Unterschied."<br>
+            Text: „Mathe | Deutsch | Englisch"
+          </div>
+          <div class="scene">
+            <strong>6. EMOTION (20–22 Sek.)</strong>
+            Voiceover: „Und es fühlt sich einfach sinnvoll an."
+          </div>
+          <div class="scene">
+            <strong>7. CALL-TO-ACTION (22–25 Sek.)</strong>
+            Voiceover: „Wenn du studierst: Bewirb dich jetzt."<br>
+            Text: „👉 Link in Bio – 60 Sek Bewerbung"
+          </div>
+
+          <h4>Caption & Hashtags</h4>
+          <p>„Kündige deinen unnötigen Nebenjob. Starte bei ProStudy. Jetzt in 60 Sek. bewerben 👇"</p>
+          <p>#studentenjob #nachhilfe #studium #nebenjob #lehramt #mathe #deutsch #englisch #heringen</p>
+
+          <h4>Tonalität</h4>
+          <p>Authentisch, locker, direkt ("Du") · Modern, junge Studierende · Keine leeren Versprechen</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- KI Rating -->
+    <div class="card">
+      <div class="card-header" onclick="toggleCard('ki-rating')">
+        <h3>⭐ KI-Strategie bewerten</h3>
+        <span class="badge badge-ki">5 Kategorien</span>
+        <span class="toggle-icon open" id="icon-ki-rating">▼</span>
+      </div>
+      <div class="card-body" id="body-ki-rating">
+        <div class="rating-section">
+          <h3>Deine Bewertung: KI-Strategie</h3>
+          <div id="ki-categories"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Human Strategie -->
+    <div class="card">
+      <div class="card-header" onclick="toggleCard('human-content')">
+        <h3>👤 Menschliche Strategie lesen</h3>
+        <span class="badge badge-human">Mensch-Ergebnis</span>
+        <span class="toggle-icon" id="icon-human-content">▼</span>
+      </div>
+      <div class="card-body collapsed" id="body-human-content">
+        <div class="strategy-content">
+          <h4>Kampagnenziele</h4>
+          <ul>
+            <li>Neue Nachhilfekräfte über Instagram ansprechen</li>
+            <li>Studierende über Reel zum Bewerben bewegen</li>
+            <li>Neue qualifizierte Nachhilfekräfte gewinnen</li>
+          </ul>
+
+          <h4>Zielgruppe</h4>
+          <ul>
+            <li>Junge Studierende mit Flexibilität und Zeit neben dem Studium</li>
+            <li>Lehramts- oder Pädagogikstudierende bevorzugt</li>
+            <li>Gen Z auf Instagram, die eine sinnstiftende Tätigkeit suchen</li>
+          </ul>
+
+          <h4>Kernbotschaft</h4>
+          <p>„Wir bieten den perfekten, sehr gutbezahlten, flexiblen Nebenjob für junge, moderne Studierende, die einen echten Sinn verfolgen wollen und anderen Menschen bei ihrer Weiterentwicklung helfen."</p>
+
+          <h4>Das Reel-Skript (30 Sek.)</h4>
+          <div class="scene">
+            <strong>a. HOOK (0–5 Sek.) — Reaction-Format</strong>
+            Text: „Warum spricht niemand über diesen Nebenjob für Studis?"<br>
+            Voiceover (Studentin): „Äh bitte was?!"<br>
+            Visual: Fotos der ProStudy-Räume laufen durch, Studentin unten rechts reagiert darauf
+          </div>
+          <div class="scene">
+            <strong>b. STORY (5–10 Sek.)</strong>
+            Voiceover: „Ich hab das lowkey auch nicht geglaubt, aber Leute, ich arbeite jetzt einfach echt da neben dem Studium."<br>
+            Visual: Studentin sitzt im Zimmer, spricht ins Mikro
+          </div>
+          <div class="scene">
+            <strong>c. BENEFITS (10–25 Sek.)</strong>
+            Voiceover: „Du bist voll flexibel neben dem Studium, bekommst einfach ab 16 Euro die Stunde. Nachhilfe gibst du bei ProStudy in Heringen…"<br>
+            Einblendungen: 📱 flexibel neben Studium · 💶 ab 16 €/Std. · 🏠 Nachhilfe in Heringen · 📚 Fächer: Mathe, Deutsch, Englisch
+          </div>
+          <div class="scene">
+            <strong>d. CALL TO ACTION (25–30 Sek.)</strong>
+            Voiceover: „Ab, los bewirb dich, so lang du noch kannst. Let's Go. Swip up!"<br>
+            Visual: Swipe-up GIF + ProStudy-Logo
+          </div>
+
+          <h4>Caption</h4>
+          <p>„POV: Du bewirbst dich jetzt, bist morgen schon bei uns und Teil unseres Teams. 😍"<br>
+          👆 Link in Bio!<br>
+          #Nachhilfe #job #nebenjob #heringen #werratal #schule #lernen</p>
+
+          <h4>Format</h4>
+          <p>Instagram Hochkant · Untertitel mittig · Logo nur am Ende</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Human Rating -->
+    <div class="card">
+      <div class="card-header" onclick="toggleCard('human-rating')">
+        <h3>⭐ Menschliche Strategie bewerten</h3>
+        <span class="badge badge-human">5 Kategorien</span>
+        <span class="toggle-icon open" id="icon-human-rating">▼</span>
+      </div>
+      <div class="card-body" id="body-human-rating">
+        <div class="rating-section">
+          <h3>Deine Bewertung: Menschliche Strategie</h3>
+          <div id="human-categories"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Submit -->
+    <div class="submit-area">
+      <button class="btn btn-primary btn-submit" id="submit-btn" onclick="submitSurvey()">
+        Bewertung abschicken
+      </button>
+      <div class="submit-error" id="submit-error"></div>
+    </div>
+  </div>
+
+  <!-- ── STEP 3: Danke ── -->
+  <div id="step-done">
+    <div style="font-size:4rem;margin-bottom:1rem">✅</div>
+    <h2>Danke für deine Bewertung!</h2>
+    <p style="margin-top:0.5rem">Deine Eingabe wurde gespeichert.</p>
+  </div>
+
+</div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import { getFirestore, doc, setDoc, serverTimestamp }
+    from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+  // ── Firebase Config — HIER DEINE WERTE EINTRAGEN ──
+  const firebaseConfig = {
+    apiKey:            "AIzaSyBWllSnsY1M3lVE2oyWRvRQL_qxvjsNmno",
+    authDomain:        "komras.firebaseapp.com",
+    projectId:         "komras",
+    storageBucket:     "komras.firebasestorage.app",
+    messagingSenderId: "577036276254",
+    appId:             "1:577036276254:web:1f1b2afea886124da1140f"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db  = getFirestore(app);
+
+  // ── State ──
+  let teilnehmerNummer = null;
+  const ratings = { ki: {A:0,B:0,C:0,D:0,E:0}, human: {A:0,B:0,C:0,D:0,E:0} };
+
+  // ── Categories Definition ──
+  const categories = [
+    {
+      key: 'A',
+      label: 'Faktentreue & Briefing-Konformität',
+      descriptions: {
+        1: '(1) Halluzination – KI erfindet Benefits, nennt falsche Honorare/Fächer.',
+        2: '(2) Lückenhaft – Hard Facts teilweise falsch oder widersprüchlich; wichtige Briefing-Elemente fehlen.',
+        3: '(3) Oberflächlich – Fakten stimmen, aber spezifische Vorteile fehlen komplett.',
+        4: '(4) Präzise & Vollständig – Alle Fakten korrekt, Benefits klar benannt.',
+        5: '(5) Strategisch Präzise – Alle Fakten korrekt; Benefits wirken als psychologische Problemlöser.',
+      }
+    },
+    {
+      key: 'B',
+      label: 'Tonalität & Employer Branding',
+      descriptions: {
+        1: '(1) Unpassend – Gesetzestext oder peinliche, veraltete Jugendsprache.',
+        2: '(2) Hölzern – Wirkt bemüht, aber unnatürlich; steifes Business-Deutsch gemischt mit künstlicher Lockerheit.',
+        3: '(3) Sachlich – Korrektes Deutsch, aber trocken; keine Begeisterung.',
+        4: '(4) Einladend – Moderner, freundlicher Ton; spricht Zielgruppe wertschätzend an.',
+        5: '(5) Authentisch – Trifft den "Vibe" (Augenhöhe, locker); erzeugt echtes Zugehörigkeitsgefühl.',
+      }
+    },
+    {
+      key: 'C',
+      label: 'Zielgruppen-Fokus (Studenten-Match)',
+      descriptions: {
+        1: '(1) Thema verfehlt – Spricht Eltern oder Vollzeit-Lehrkräfte an.',
+        2: '(2) Vage – Erkennt Studenten als Zielgruppe, nutzt aber keine spezifischen Hooks aus deren Lebensrealität.',
+        3: '(3) Standard – Allgemeine Floskeln wie "nettes Team" und "gute Bezahlung".',
+        4: '(4) Relevant – Adressiert wichtige Punkte wie Zeitmangel oder Geldnot deutlich.',
+        5: '(5) Maßgeschneidert – Geht direkt auf studentische Realität ein (z.B. "Geld zwischen Vorlesungen verdienen").',
+      }
+    },
+    {
+      key: 'D',
+      label: 'Kreativität & Originalität',
+      descriptions: {
+        1: '(1) Klischee – Abgedroschene Bilder/Sätze (Tafel & Kreide).',
+        2: '(2) Bieder – Sehr vorhersehbarer Aufbau; klassische Werbe-Phrasen ohne Pfiff.',
+        3: '(3) Handwerk – Sauber aufgebaut, aber "schon 100-mal gesehen".',
+        4: '(4) Originell – Eigener kreativer Ansatz erkennbar; hebt sich durch eine gute Idee ab.',
+        5: '(5) Kreativer Sprung – Überraschender Hook oder originelle Analogie.',
+      }
+    },
+    {
+      key: 'E',
+      label: 'Strategische Passung (Kanal-Adäquanz)',
+      descriptions: {
+        1: '(1) Text-Wüste – Viel zu langer Fließtext; auf Smartphones unlesbar.',
+        2: '(2) Strukturschwach – Absätze vorhanden, aber Text für das Format noch zu langatmig.',
+        3: '(3) Social-Media-Standard – Länge okay, Emojis vorhanden, aber rein informativ, nicht aktivierend.',
+        4: '(4) Aktivierend – Gute Struktur, nutzt Kanal-Logik, CTA ist deutlich.',
+        5: '(5) Sticky/Engagement – Interaktive Elemente, perfekte Emoji-Struktur, glasklarer Call-to-Action.',
+      }
+    },
+  ];
+
+  // ── Render Rating Categories ──
+  function renderCategories(strategy) {
+    const container = document.getElementById(`${strategy}-categories`);
+    container.innerHTML = '';
+    categories.forEach(cat => {
+      const block = document.createElement('div');
+      block.className = 'category-block';
+      block.innerHTML = `
+        <div class="cat-label">
+          <span class="cat-letter">${cat.key}</span> ${cat.label}
+        </div>
+        <div class="scale-hint" style="font-size:0.75rem;color:#94a3b8;margin:0.4rem 0 0.1rem;display:flex;align-items:center;gap:0.3rem">
+          <span>👆</span><span>Klicke auf eine Zahl — die genaue Bedeutung erscheint darunter</span>
+        </div>
+        <div class="scale-buttons">
+          ${[1,2,3,4,5].map(n => `
+            <button class="scale-btn" data-strategy="${strategy}" data-cat="${cat.key}" data-val="${n}"
+              onclick="selectRating('${strategy}','${cat.key}',${n})">${n}</button>
+          `).join('')}
+        </div>
+        <div class="scale-description hint" id="desc-${strategy}-${cat.key}">← Zahl antippen, um die Bedeutung zu sehen</div>
+      `;
+      container.appendChild(block);
+    });
+  }
+
+  // ── Select Rating ──
+  window.selectRating = function(strategy, cat, val) {
+    ratings[strategy][cat] = val;
+    // Update buttons
+    document.querySelectorAll(`[data-strategy="${strategy}"][data-cat="${cat}"]`).forEach(btn => {
+      btn.classList.remove('selected', 'selected-human');
+      if (parseInt(btn.dataset.val) === val) {
+        btn.classList.add(strategy === 'ki' ? 'selected' : 'selected-human');
+      }
+    });
+    // Update description box
+    const catDef = categories.find(c => c.key === cat);
+    const descEl = document.getElementById(`desc-${strategy}-${cat}`);
+    descEl.textContent = catDef.descriptions[val];
+    descEl.classList.remove('hint', 'selected-human-desc');
+    if (strategy === 'human') descEl.classList.add('selected-human-desc');
+    updateProgress();
+  };
+
+  // ── Progress ──
+  function updateProgress() {
+    const filled = Object.values(ratings.ki).filter(v => v > 0).length
+                 + Object.values(ratings.human).filter(v => v > 0).length;
+    const pct = Math.round((filled / 10) * 100);
+    document.getElementById('progress-fill').style.width = pct + '%';
+  }
+
+  // ── Toggle Card ──
+  window.toggleCard = function(id) {
+    const body = document.getElementById(`body-${id}`);
+    const icon = document.getElementById(`icon-${id}`);
+    body.classList.toggle('collapsed');
+    icon.classList.toggle('open');
+  };
+
+  // ── Start Survey ──
+  window.startSurvey = function() {
+    const input = document.getElementById('teilnehmer-input').value.trim();
+    const errEl = document.getElementById('number-error');
+    if (!input || !/^\d$/.test(input)) {
+      errEl.textContent = 'Bitte gib genau eine Ziffer (1–9) ein.';
+      return;
+    }
+    errEl.textContent = '';
+    teilnehmerNummer = input;
+    document.getElementById('step-number').style.display = 'none';
+    document.getElementById('step-survey').style.display = 'block';
+    document.getElementById('teilnehmer-label').textContent = `Teilnehmer #${teilnehmerNummer}`;
+    renderCategories('ki');
+    renderCategories('human');
+  };
+
+  // ── Submit ──
+  window.submitSurvey = async function() {
+    // Validation
+    const errEl = document.getElementById('submit-error');
+    const missing = [];
+    categories.forEach(cat => {
+      if (!ratings.ki[cat.key]) missing.push(`KI › ${cat.key}`);
+      if (!ratings.human[cat.key]) missing.push(`Mensch › ${cat.key}`);
+    });
+    if (missing.length > 0) {
+      errEl.textContent = `Bitte noch ausfüllen: ${missing.join(', ')}`;
+      return;
+    }
+    errEl.textContent = '';
+
+    const btn = document.getElementById('submit-btn');
+    btn.disabled = true;
+    btn.textContent = 'Wird gespeichert…';
+
+    try {
+      await setDoc(doc(db, 'umfrage_auswertung', teilnehmerNummer), {
+        teilnehmerNummer,
+        timestamp: serverTimestamp(),
+        ki:    { ...ratings.ki },
+        human: { ...ratings.human },
+      });
+      document.getElementById('step-survey').style.display = 'none';
+      document.getElementById('step-done').style.display = 'block';
+    } catch (err) {
+      console.error(err);
+      errEl.textContent = 'Fehler beim Speichern: ' + err.message;
+      btn.disabled = false;
+      btn.textContent = 'Bewertung abschicken';
+    }
+  };
+
+  // ── Enter key on number input ──
+  document.getElementById('teilnehmer-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter') window.startSurvey();
+  });
+</script>
+
+</body>
+</html>
